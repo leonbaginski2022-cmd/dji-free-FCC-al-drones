@@ -1,0 +1,26 @@
+name: Test USB
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['android/**', 'Test-USB.html', '.github/workflows/build.yml', 'test.cjs']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: node --test test.cjs
+      - run: bash android/build.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Test-USB
+          path: |
+            dist/Test-USB.apk
+            dist/Test-USB.html
+          if-no-files-found: error
+          retention-days: 7
