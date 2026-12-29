@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="pl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Test USB · Kontrolery DJI</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--ink:#172a38;--muted:#526773;--edge:#dbe4e9;--green:#00675a}
+body{background:#f3f6f7;color:var(--ink);font:16px/1.53 system-ui,-apple-system,'Segoe UI',sans-serif;margin:0}
+main,header>div{max-width:900px;margin:auto;padding:0 24px}
+header{background:#102a37;color:white}
+header>div,.row,.tag,.logo{display:flex;align-items:center;gap:12px}
+header>div{height:68px;justify-content:space-between}
+.logo{font-size:18px;font-weight:680;letter-spacing:-.4px}
+.logo i{display:flex;align-items:end;gap:3px;height:22px}
+.logo i b{width:5px;border-radius:1px;background:#67e1be;height:40%}
+.logo i b:nth-child(2){height:70%}.logo i b:nth-child(3){height:100%}
+.tag{color:#d8e6e9;font-size:13px;gap:7px}.tag:before{content:'';border:2px solid #6ce4c5;width:6px;height:6px;border-radius:50%}
+main{padding-top:32px;padding-bottom:32px}
+h1,h2,p{margin:0}h1{font-size:clamp(28px,4vw,36px);line-height:1.15;letter-spacing:-1.2px;margin-bottom:12px}h2{font-size:19px;letter-spacing:-.4px}
+section,details{background:white;border:1px solid var(--edge);border-radius:18px;margin-bottom:16px;box-shadow:0 3px 4px #142a3703}
+.hero{background:linear-gradient(112deg,white 42%,#e0f3f0);position:relative;display:grid;grid-template-columns:1.27fr 1fr;align-items:center;overflow:hidden;padding:32px}
+canvas{display:block;width:100%;max-width:342px;justify-self:center}
+p{color:var(--muted);max-width:57ch}
+button,select,input{font:inherit;border:1px solid #bbcbd2;border-radius:10px;background:white;color:var(--ink);padding:11px 14px;min-height:46px;max-width:100%}
+button{cursor:pointer;font-size:15px;font-weight:630}button:hover{background:#edf5f5}button:disabled{opacity:.5;cursor:default}
+.primary{display:inline-flex;align-items:center;justify-content:center;gap:18px;margin-top:22px;color:white;background:var(--green);border-color:transparent;padding:12px 22px}
+.primary:hover{background:#004e47}.primary:after{content:'→';font-size:20px;line-height:1}
+:focus-visible{outline:3px solid #0e91bf;outline-offset:3px}
+#status{margin-top:14px;color:#355561;font-size:14px;font-weight:600}
+#status[data-kind=bad]{color:#994418}#status[data-kind=ok]{color:var(--green)}
+.pad,details{padding:22px 28px}.row{justify-content:space-between;flex-wrap:wrap}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:15px 0}
+label{font-weight:550;font-size:14px}select,input{display:block;width:100%;font-weight:400;margin-top:6px;font-size:16px}
+.note{font-size:14px;max-width:none}summary{cursor:pointer;font-weight:650}summary::marker{color:var(--green)}
+ol{padding-left:22px;color:var(--muted);margin:14px 0}li{margin:6px 0}
+#report{font:15px/1.6 ui-monospace,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;user-select:all;display:block;margin:14px 0;padding:16px;background:#f1f6f7;border-radius:10px}
+[hidden]{display:none!important}.sub{color:var(--green);font-weight:650;font-size:14px;margin-bottom:10px}
+#copyMsg,#manualMsg{font-size:14px;color:var(--green)}#manualMsg{color:#994418}
+footer{color:var(--muted);text-align:center;font-size:13px;padding:4px 12px}
+#options button{margin:8px 8px 0 0;overflow-wrap:anywhere;text-align:left}
+@media(max-width:670px){main,header>div{padding-left:15px;padding-right:15px}main{padding-top:16px}header>div{height:58px}.logo{font-size:16px}.pad,.hero,details{padding:20px}.hero{grid-template-columns:1fr;background:linear-gradient(0deg,white 48%,#e0f3f0)}canvas{grid-row:1;width:206px;margin:-12px 0 8px}.grid{grid-template-columns:1fr}.primary{width:100%;margin-top:16px}h1{letter-spacing:-.7px}body{font-size:15px}.tag{font-size:12px}summary{font-size:15px}}
+</style>
+<header><div><div class="logo"><i aria-hidden="true"><b></b><b></b><b></b></i>Test USB</div><div class="tag">Tylko odczyt</div></div></header>
+<main>
+<section class="hero">
+<div>
+<p class="sub">Kontrolery DJI bez ekranu</p>
+<h1>Sprawdź połączenie</h1>
+<p id="intro">Podłącz włączony kontroler kablem USB do przesyłania danych. Wybierz go z listy urządzeń. Dron może pozostać wyłączony.</p>
+<button class="primary" id="scan">Wybierz urządzenie USB</button>
+<p id="status" role="status" hidden></p>
+<div id="options"></div>
+</div>
+<canvas id="art" width="1000" height="624" aria-hidden="true"></canvas>
+</section>
+<section class="pad">
+<h2>Twój zestaw</h2>
+<div class="grid">
+<label>Kontroler<select id="rc"><option value="">Wybierz model</option><option>RC-N1</option><option>RC-N1C</option><option>RC-N2</option><option>RC-N3</option><option>Inny</option></select></label>
+<label>Dron<input type="text" list="models" id="model" placeholder="np. Mini 3" maxlength="48" autocomplete="off"></label>
+<datalist id="models"><option>Mini 2</option><option>Mini 2 SE</option><option>Mini 3</option><option>Mini 3 Pro</option><option>Mini 4 Pro</option><option>Mini 4K</option><option>Air 2S</option><option>Air 3</option><option>Air 3S</option><option>Neo</option><option>Flip</option><option>Mavic 3</option></datalist>
+</div>
+<p class="note">Modele podajesz samodzielnie. Ten test sprawdza widoczność USB. Nie odczytuje ani nie zmienia trybu CE/FCC.</p>
+</section>
+<section class="pad" id="result" hidden>
+<h2>Raport z testu</h2>
+<output id="report"></output>
+<div class="row"><button id="copy">Kopiuj raport</button><button id="clear">Wyczyść wynik</button></div>
+<p id="copyMsg" role="status"></p>
+</section>
+<details id="help"><summary>Nie widzę kontrolera na liście</summary>
+<ol>
+<li>Upewnij się, że kabel obsługuje dane. Sprawdź inny kabel i port USB bez przejściówek.</li>
+<li>Na komputerze otwórz plik w Chrome lub Edge. W Windows naciśnij Win + X i wybierz „Menedżer urządzeń”. Sprawdź, który wpis pojawia się po podłączeniu.</li>
+<li>We właściwościach tego wpisu wybierz „Szczegóły” → „Identyfikatory sprzętu”. Przepisz tylko cztery znaki po VID_ i cztery po PID_. Nie podawaj numeru seryjnego.</li>
+<li>Na Androidzie niektóre kontrolery same pełnią rolę hosta USB. Wtedy przeglądarka może ich nie pokazać. Brak wyniku nie przesądza o awarii.</li>
+</ol>
+<div class="grid"><label>VID<input id="vid" maxlength="4" placeholder="4 znaki" autocomplete="off"></label><label>PID<input id="pid" maxlength="4" placeholder="4 znaki" autocomplete="off"></label></div>
+<button id="manual">Użyj wpisanych identyfikatorów</button>
+<p id="manualMsg" role="status"></p>
+</details>
+<footer>Test lokalny · Bez wysyłania danych · Wersja 0.1</footer>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+function draw(){
+ const c=$('art').getContext('2d');c.scale(2.5,2.5);
+ const line='#234454',sea='#007e70';
+ function path(p,fill,stroke=line,w=2){if(typeof p==='string')p=new Path2D(p);if(fill){c.fillStyle=fill;c.fill(p)}if(stroke){c.lineWidth=w;c.strokeStyle=stroke;c.stroke(p)}}
+ function rect(x,y,w,h,r,color,stroke,width){const p=new Path2D();p.roundRect(x,y,w,h,r);path(p,color,stroke,width)}
+ function disk(x,y,r,fill,stroke,width){let p=new Path2D();p.arc(x,y,r,0,Math.PI*2);path(p,fill,stroke,width)}
+ for(let i=12;i<400;i+=14)for(let j=7;j<250;j+=14)disk(i,j,.8,'#a4c9c6',null);
+ c.lineJoin=c.lineCap='round';
+ path('M201 66 V37 Q201 12 226 12 H282 Q306 12 306 34 Q306 51 324 51 H349',null,sea,4);
+ rect(336,44,26,14,4,'#e9fffb',sea,2);rect(362,46,13,10,2,'#b3d6d3',sea,2);
+ rect(130,53,140,38,10,'#bcd1d6');rect(118,45,164,18,6,'#eff7f8');rect(141,49,118,5,2,'#48606c',null);
+ for(const x of [68,272])rect(x,72,60,31,11,'#627e89');
+ const shell='M95 81 H305 Q345 81 351 122 L359 194 Q361 224 330 225 H302 Q289 225 273 204 L266 195 H134 L127 204 Q112 225 98 225 H70 Q39 224 41 194 L49 122 Q55 81 95 81Z';
+ c.save();c.translate(0,7);path(shell,'#94adb6');c.restore();
+ const g=c.createLinearGradient(0,81,0,230);g.addColorStop(0,'#fff');g.addColorStop(1,'#d7e5e9');path(shell,g,line,2.6);
+ for(const x of [102,298]){
+ disk(x,138,39,'#c4d6db');disk(x,138,33,'#f3f8f9');disk(x,138,25,'#4e6976');disk(x,138,13,'#152f3b');disk(x,132,14,'#adc4ca');disk(x,131,10,'#294a59');
+ rect(x-13,192,26,4,2,'#acc4ca',null);
+ }
+ rect(176,106,48,13,6,'#c6d6d9');rect(193,103,14,19,4,sea,'#005e53');
+ for(const x of [164,236])disk(x,149,10,'#f5fafa',line,1.8);
+ path('M160 149 H168 M164 145 V153 M232 149 H240',null,line,1.7);
+ for(let i=0;i<4;i++)disk(182+i*12,178,3,sea,null)
+}
+try{draw()}catch(e){$('art').hidden=true}
+const nativeUSB=window.UsbReader;
+const web=!!navigator.usb && !!navigator.usb.requestDevice && window.isSecureContext;
+const hex=n=>n.toString(16).toUpperCase().padStart(4,'0');
+let selected=null, reportData=null;
+const statusText=(message,kind='')=>{ $('status').hidden=!message;$('status').textContent=message;$('status').dataset.kind=kind; };
+function render(){
+ $('copyMsg').textContent='';$('result').hidden=!reportData;
+ $('report').textContent=reportData ? ['Test USB 0.1',...reportData,'Kontroler (wpis): '+($('rc').value||'nie podano'),'Dron (wpis): '+($('model').value.trim()||'nie podano')].join('\n') : '';
+}
+function setResult(lines,device=null){
+ selected=device;reportData=lines;$('options').replaceChildren();render();$('help').open=false;
+ statusText(device?'Odczytano dane USB. Raport jest poniżej.':'Raport jest gotowy poniżej.','ok');
+ $('result').scrollIntoView({block:'nearest'});
+}
+function reset(){
+ selected=reportData=null;render();statusText('');$('options').replaceChildren();$('manualMsg').textContent='';
+}
+function problem(msg){statusText(msg,'bad');$('help').open=true}
+if(nativeUSB){
+ $('scan').textContent='Sprawdź USB w telefonie';
+ $('intro').textContent='Połącz włączony kontroler z telefonem kablem do transmisji danych. Dron może pozostać wyłączony.';
+}else if(!web){
+ $('scan').hidden=true;problem('Ta przeglądarka nie udostępnia WebUSB. Skorzystaj z instrukcji poniżej.');
+}
+$('scan').onclick=async()=>{
+ reset();$('scan').disabled=true;
+ try{
+  if(nativeUSB){
+   const devices=JSON.parse(nativeUSB.scan());
+   if(!devices.length){problem('Android nie zgłasza urządzenia ani akcesorium USB.');return}
+   statusText('Wybierz z listy swój kontroler.');
+   devices.forEach((d,i)=>{
+    const b=document.createElement('button');b.textContent=d.title || 'USB '+(i+1);
+    b.onclick=()=>setResult(['Odczyt: Android, '+d.kind,...(d.ids?[d.ids]:['VID/PID: niedostępne w trybie akcesorium'])]);
+    $('options').append(b);
+   });
+  }else{
+   const d=await navigator.usb.requestDevice({filters:[]});
+   setResult(['Odczyt: WebUSB','VID: '+hex(d.vendorId)+'   PID: '+hex(d.productId)],d);
+  }
+ }catch(e){
+  if(e.name==='NotFoundError')statusText('Nie wybrano urządzenia. Możesz powtórzyć test.');
+  else problem('Nie udało się odczytać danych USB. Sprawdź dostęp w systemie lub użyj ręcznego wpisu.');
+ }finally{$('scan').disabled=false}
+};
+if(!nativeUSB && web) navigator.usb.addEventListener('disconnect',e=>{
+ if(e.device===selected){selected=null;statusText('Urządzenie odłączone. Zachowano ostatni odczyt.');}
+});
+$('manual').onclick=()=>{
+ const vals=['vid','pid'].map(k=>$(k).value.toUpperCase().trim());
+ if(!vals.every(s=>/^[0-9A-F]{4}$/.test(s))){$('manualMsg').textContent='Wpisz po 4 znaki z zakresu 0–9 i A–F.';return}
+ $('manualMsg').textContent='';setResult(['Źródło: wpis ręczny, bez testu połączenia','VID: '+vals[0]+'   PID: '+vals[1]]);
+};
+$('rc').onchange=$('model').oninput=render;
+$('clear').onclick=()=>{
+ reset();$('vid').value=$('pid').value='';if(!nativeUSB&&!web)$('help').open=true;
+ $('intro').scrollIntoView({block:'nearest'});
+};
+$('copy').onclick=async()=>{
+ const value=$('report').textContent;
+ try{
+  if(nativeUSB)nativeUSB.copyReport(value);else await navigator.clipboard.writeText(value);
+  $('copyMsg').textContent='Skopiowano raport.';
+ }catch(e){
+  const r=document.createRange();r.selectNodeContents($('report'));const s=getSelection();s.removeAllRanges();s.addRange(r);
+  $('copyMsg').textContent='Skopiuj zaznaczony raport ręcznie.';
+ }
+};
+</script>
+</html>
